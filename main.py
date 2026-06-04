@@ -21,7 +21,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-VERSION = "1.5.0"
+VERSION = "1.8.0"
 
 
 @asynccontextmanager
@@ -54,9 +54,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="宝宝健康档案 AI 服务",
-    description="本地化婴幼儿健康档案管理、化验单识别与智能问答系统",
-    version=VERSION,
+    title="宝宝健康档案 AI 系统",
+    description="基于 AI 的婴幼儿健康管理平台，支持日常记录、健康监测、智能问答、化验单解析等功能",
+    version="1.8.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
     lifespan=lifespan
 )
 
@@ -138,12 +140,12 @@ if __name__ == "__main__":
 # ==================== 数据导入导出 API ====================
 from data_io import export_to_csv, export_to_excel, import_from_csv, import_from_excel, get_supported_types, RECORD_FIELDS
 
-@app.get("/api/export/types")
+@app.get("/api/export/types", tags=["数据导入导出"], summary="获取支持的导入导出类型", description="返回系统支持的所有记录类型及其导入导出格式信息")
 async def get_export_types():
     """获取支持的导入导出类型"""
     return {"success": True, "types": get_supported_types()}
 
-@app.get("/api/export/{record_type}")
+@app.get("/api/export/{record_type}", tags=["数据导入导出"], summary="导出记录", description="导出指定类型的记录，支持 CSV 和 Excel 格式，可按日期范围筛选")
 async def export_records(record_type: str, format: str = "csv", date_from: str = None, date_to: str = None):
     """导出记录（支持 csv 和 xlsx 格式，从 JSON 文件存储读取）"""
     from daily_records import sleep_service, diaper_service, cry_service, feeding_service, growth_service, reminder_service
@@ -183,7 +185,7 @@ async def export_records(record_type: str, format: str = "csv", date_from: str =
             headers={"Content-Disposition": f"attachment; filename={record_type}_export.csv"}
         )
 
-@app.post("/api/import/{record_type}")
+@app.post("/api/import/{record_type}", tags=["数据导入导出"], summary="导入记录", description="通过上传 CSV 或 Excel 文件导入指定类型的记录数据")
 async def import_records(record_type: str, file: UploadFile):
     """导入记录（支持 csv 和 xlsx 格式）"""
     content = await file.read()
@@ -224,18 +226,18 @@ async def import_records(record_type: str, file: UploadFile):
 # ==================== 疫苗接种计划 API ====================
 from vaccine_schedule import get_vaccine_schedule, get_recommended_vaccines, generate_vaccine_reminders
 
-@app.get("/api/vaccine/schedule")
+@app.get("/api/vaccine/schedule", tags=["疫苗接种"], summary="获取完整疫苗接种时间表", description="返回中国国家免疫规划疫苗儿童免疫程序中的所有疫苗接种安排")
 async def vaccine_schedule():
     """获取完整疫苗接种时间表"""
     return {"success": True, "schedule": get_vaccine_schedule()}
 
-@app.get("/api/vaccine/recommend")
+@app.get("/api/vaccine/recommend", tags=["疫苗接种"], summary="获取推荐接种计划", description="根据宝宝出生日期计算推荐接种计划，区分已过期、即将到期、已完成和未来接种")
 async def vaccine_recommend(birth_date: str):
     """根据出生日期获取推荐接种计划"""
     plan = get_recommended_vaccines(birth_date)
     return {"success": True, **plan}
 
-@app.post("/api/vaccine/reminders")
+@app.post("/api/vaccine/reminders", tags=["疫苗接种"], summary="生成疫苗接种提醒", description="根据出生日期自动生成即将到期和已过期的疫苗接种提醒列表")
 async def vaccine_reminders(birth_date: str):
     """生成疫苗接种提醒"""
     reminders = generate_vaccine_reminders(birth_date)
@@ -243,17 +245,17 @@ async def vaccine_reminders(birth_date: str):
 
 
 # ==================== 性能监控 API ====================
-@app.get("/api/monitor/stats")
+@app.get("/api/monitor/stats", tags=["性能监控"], summary="获取性能统计", description="返回 API 请求总数、错误率、慢请求统计、各端点性能指标等监控数据")
 async def monitor_stats():
     """获取性能统计"""
     return monitor.get_stats()
 
-@app.get("/api/monitor/errors")
+@app.get("/api/monitor/errors", tags=["性能监控"], summary="获取最近的错误请求", description="返回最近的错误请求列表，包含请求路径、状态码、耗时等信息")
 async def monitor_errors(limit: int = 50):
     """获取最近的错误请求"""
     return {"success": True, "errors": monitor.get_recent_errors(limit)}
 
-@app.post("/api/monitor/reset")
+@app.post("/api/monitor/reset", tags=["性能监控"], summary="重置性能统计", description="清空所有性能统计数据，包括请求计数、错误记录和慢请求日志")
 async def monitor_reset():
     """重置性能统计"""
     monitor.reset()

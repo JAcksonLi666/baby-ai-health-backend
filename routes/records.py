@@ -12,7 +12,7 @@ from pathlib import Path
 router = APIRouter(tags=["档案管理"])
 
 
-@router.post("/upload/preview")
+@router.post("/upload/preview", summary="预识别文件内容", description="上传文件进行 OCR 预识别，返回识别结果和检测到的日期，不保存文件")
 async def preview_upload(file: UploadFile = File(...)):
     """预识别文件内容，返回识别结果和识别出的日期（不保存）"""
     file_ext = Path(file.filename).suffix.lower()
@@ -74,7 +74,7 @@ async def preview_upload(file: UploadFile = File(...)):
             temp_path.unlink()
 
 
-@router.post("/upload", response_model=UploadResponse)
+@router.post("/upload", response_model=UploadResponse, summary="上传健康档案文件", description="上传化验单图片或 PDF，进行 OCR 识别、脱敏处理和向量化存储")
 async def upload_file(
     file: UploadFile = File(...),
     record_date: str = Form(None, description="记录日期 (YYYY-MM-DD)"),
@@ -165,7 +165,7 @@ async def upload_file(
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.get("/records")
+@router.get("/records", summary="获取健康档案列表", description="获取所有已上传的健康档案记录，支持分页")
 async def get_records(limit: int = Query(50, ge=1, le=100)):
     """获取所有健康档案记录"""
     try:
@@ -188,7 +188,7 @@ async def get_records(limit: int = Query(50, ge=1, le=100)):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.get("/record/{record_id}")
+@router.get("/record/{record_id}", summary="获取健康档案详情", description="根据记录 ID 获取指定健康档案的完整内容")
 async def get_record(record_id: str):
     """获取指定健康档案详情"""
     try:
@@ -203,7 +203,7 @@ async def get_record(record_id: str):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.delete("/record/{record_id}")
+@router.delete("/record/{record_id}", summary="删除健康档案", description="根据记录 ID 删除指定的健康档案")
 async def delete_record(record_id: str):
     """删除指定健康档案"""
     try:
@@ -218,7 +218,7 @@ async def delete_record(record_id: str):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.put("/record/{record_id}")
+@router.put("/record/{record_id}", summary="更新健康档案", description="更新指定健康档案的元数据或文本内容")
 async def update_record(
     record_id: str,
     record_date: str = Query(None),
@@ -270,7 +270,7 @@ async def update_record(
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.get("/records/filter")
+@router.get("/records/filter", summary="筛选健康档案", description="按记录类型、日期范围、关键词筛选健康档案记录")
 async def filter_records(
     record_type: str = Query(None),
     start_date: str = Query(None),
@@ -320,7 +320,7 @@ async def filter_records(
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.get("/records/types")
+@router.get("/records/types", summary="获取记录类型统计", description="获取所有健康档案的记录类型及其数量统计")
 async def get_record_types():
     """获取所有记录类型统计"""
     try:

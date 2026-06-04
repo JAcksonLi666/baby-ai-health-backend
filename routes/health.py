@@ -3,12 +3,12 @@ from datetime import datetime
 from vector_db import vector_db_service
 from knowledge_base import knowledge_service
 
-router = APIRouter(tags=["健康检查"])
+router = APIRouter(tags=["系统"])
 
 VERSION = "1.5.0"
 
 
-@router.get("/")
+@router.get("/", summary="服务状态检查", description="返回服务运行状态、版本号和时间戳，用于快速判断服务是否在线")
 async def root():
     """服务健康检查"""
     return {
@@ -19,7 +19,7 @@ async def root():
     }
 
 
-@router.get("/health")
+@router.get("/health", summary="系统健康检查", description="检查向量数据库、知识库、数据库等各子系统的运行状态，返回详细健康报告")
 async def health_check():
     """快速健康检查"""
     try:
