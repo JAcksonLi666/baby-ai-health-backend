@@ -22,7 +22,7 @@ _RATE_LIMIT_MAX_REQUESTS = 60
 _RATE_LIMIT_AI_MAX = 10
 
 
-@router.post("/ask", response_model=AskResponse)
+@router.post("/ask", response_model=AskResponse, summary="智能问答", description="基于宝宝历史健康档案进行智能问答，支持本地模型和云端模型")
 async def ask_question(request: AskRequest):
     """基于历史健康档案的智能问答"""
     if not request.question.strip():
@@ -83,7 +83,7 @@ def generate_stream_response(question: str, top_k: int = 3, use_cloud: bool = Fa
         yield f"data: {json.dumps({'error': str(e)}, ensure_ascii=False)}\n\n"
 
 
-@router.get("/ask/stream")
+@router.get("/ask/stream", summary="智能问答（流式输出）", description="基于历史健康档案的智能问答，以 SSE 流式方式逐字返回结果")
 async def ask_question_stream(
     question: str = Query(..., description="问题内容"),
     top_k: int = Query(3, ge=1, le=10),
@@ -105,7 +105,7 @@ async def ask_question_stream(
     )
 
 
-@router.post("/analyze-trend")
+@router.post("/analyze-trend", summary="健康趋势分析", description="分析特定健康指标（如体重、身高）的历史变化趋势")
 async def analyze_health_trend(
     metric_name: str = Query(...),
     time_range: str = Query("all")
@@ -122,7 +122,7 @@ async def analyze_health_trend(
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.get("/models")
+@router.get("/models", summary="获取可用 AI 模型列表", description="查询本地 Ollama 服务中可用的 AI 模型列表及默认模型配置")
 async def get_available_models():
     """获取可用的 AI 模型列表"""
     try:
@@ -156,7 +156,7 @@ async def get_available_models():
         }
 
 
-@router.get("/search/online")
+@router.get("/search/online", summary="联网搜索", description="使用 Tavily 搜索引擎进行联网搜索，获取最新的健康育儿资讯")
 async def online_search(
     query: str = Query(...),
     max_results: int = Query(5, ge=1, le=10)
@@ -181,7 +181,7 @@ async def online_search(
         }
 
 
-@router.get("/search/status")
+@router.get("/search/status", summary="获取联网搜索状态", description="查询联网搜索功能是否可用及配额信息")
 async def search_status():
     """获取联网搜索功能状态"""
     return {
@@ -192,7 +192,7 @@ async def search_status():
 
 
 # --- 化验单解析 ---
-@router.post("/api/lab-report/parse", response_model=LabReportResponse)
+@router.post("/api/lab-report/parse", response_model=LabReportResponse, summary="解析化验单", description="通过 AI 解析化验单 OCR 文本，提取各项指标及其参考范围")
 async def parse_lab_report(request: LabReportParseRequest):
     """解析化验单数据（从 OCR 文本）"""
     try:
@@ -203,7 +203,7 @@ async def parse_lab_report(request: LabReportParseRequest):
         raise HTTPException(status_code=500, detail="化验单解析失败")
 
 
-@router.post("/api/lab-report/evaluate")
+@router.post("/api/lab-report/evaluate", summary="评估化验单指标", description="手动输入化验单指标值，AI 自动评估各项指标是否在正常范围内")
 async def evaluate_lab_report(request: LabReportEvaluateRequest):
     """评估化验单指标（手动输入）"""
     try:
@@ -233,7 +233,7 @@ async def evaluate_lab_report(request: LabReportEvaluateRequest):
 
 
 # --- 症状自查 ---
-@router.post("/api/symptom/analyze")
+@router.post("/api/symptom/analyze", summary="分析症状", description="根据宝宝症状和月龄，AI 分析可能的原因并给出就医建议")
 async def analyze_symptoms(request: SymptomCheckRequest):
     """分析症状"""
     try:
@@ -244,7 +244,7 @@ async def analyze_symptoms(request: SymptomCheckRequest):
         raise HTTPException(status_code=500, detail="症状分析失败")
 
 
-@router.get("/api/symptom/categories")
+@router.get("/api/symptom/categories", summary="获取症状分类", description="返回婴幼儿常见症状的分类列表，用于辅助症状输入")
 async def get_symptom_categories():
     """获取症状分类"""
     try:
@@ -256,7 +256,7 @@ async def get_symptom_categories():
 
 
 # --- 对话历史 ---
-@router.post("/api/chat/sessions")
+@router.post("/api/chat/sessions", summary="创建对话会话", description="创建一个新的 AI 对话会话，用于保存问答历史")
 async def create_chat_session(data: dict):
     """创建对话会话"""
     try:
@@ -267,7 +267,7 @@ async def create_chat_session(data: dict):
         raise HTTPException(status_code=500, detail="创建会话失败")
 
 
-@router.get("/api/chat/sessions")
+@router.get("/api/chat/sessions", summary="获取对话会话列表", description="获取所有 AI 对话会话的列表")
 async def list_chat_sessions():
     """获取对话会话列表"""
     try:
@@ -278,7 +278,7 @@ async def list_chat_sessions():
         raise HTTPException(status_code=500, detail="获取对话列表失败")
 
 
-@router.get("/api/chat/sessions/{session_id}/messages")
+@router.get("/api/chat/sessions/{session_id}/messages", summary="获取会话消息", description="获取指定对话会话中的所有消息记录")
 async def get_session_messages(session_id: str):
     """获取会话消息"""
     try:
@@ -289,7 +289,7 @@ async def get_session_messages(session_id: str):
         raise HTTPException(status_code=500, detail="获取消息失败")
 
 
-@router.delete("/api/chat/sessions/{session_id}")
+@router.delete("/api/chat/sessions/{session_id}", summary="删除对话会话", description="删除指定的 AI 对话会话及其所有消息")
 async def delete_chat_session(session_id: str):
     """删除对话会话"""
     try:
@@ -305,7 +305,7 @@ async def delete_chat_session(session_id: str):
 
 
 # --- 知识库 ---
-@router.get("/api/knowledge/search")
+@router.get("/api/knowledge/search", summary="搜索知识库", description="在本地育儿知识库中搜索相关内容，返回最匹配的知识条目")
 async def search_knowledge(
     query: str = Query(...),
     n_results: int = Query(3, ge=1, le=10)
@@ -319,7 +319,7 @@ async def search_knowledge(
         raise HTTPException(status_code=500, detail="搜索知识库失败")
 
 
-@router.get("/api/knowledge/status")
+@router.get("/api/knowledge/status", summary="获取知识库状态", description="查询本地育儿知识库的加载状态和条目数量")
 async def get_knowledge_status():
     """获取知识库状态"""
     try:
